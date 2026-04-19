@@ -1,4 +1,10 @@
 package fpt.tuanhm43.authentication.services;
 
-public class AuthService {
+import fpt.tuanhm43.authentication.dtos.auth.request.LoginRequest;
+import fpt.tuanhm43.authentication.dtos.auth.request.RegisterRequest;
+import fpt.tuanhm43.authentication.dtos.auth.response.AuthResponse;
+
+public interface AuthService {
+    AuthResponse login(LoginRequest request);
+    String register(RegisterRequest request);
 }
