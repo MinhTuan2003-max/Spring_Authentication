@@ -22,16 +22,17 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
     @Value("${app.jwt.refresh-expiration:604800000}")
     private Long refreshTokenDurationMs;
 
-    private RefreshTokenRepository refreshTokenRepository;
-    private UserRepository userRepository;
+    private final RefreshTokenRepository refreshTokenRepository;
+    private final UserRepository userRepository;
 
     @Override
+    @Transactional
     public RefreshToken createRefreshToken(Long userId) {
         // Xóa token cũ nếu có trước khi tạo mới (Logout các phiên cũ)
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new CustomException("User không tồn tại!"));
         refreshTokenRepository.deleteByUser(user);
-
+        refreshTokenRepository.flush();
         RefreshToken refreshToken = RefreshToken.builder()
                 .user(user)
                 .token(UUID.randomUUID().toString())
@@ -58,6 +59,8 @@ public class RefreshTokenServiceImpl implements RefreshTokenService {
     @Transactional
     @Override
     public void deleteByUserId(Long userId) {
-        refreshTokenRepository.deleteByUser(userRepository.findById(userId).get());
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new CustomException("User không tồn tại!"));
+        refreshTokenRepository.deleteByUser(user);
     }
 }

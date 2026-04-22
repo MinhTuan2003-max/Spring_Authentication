@@ -1,5 +1,6 @@
 package fpt.tuanhm43.authentication.controllers;
 
+import fpt.tuanhm43.authentication.dtos.auth.request.ChangePasswordRequest;
 import fpt.tuanhm43.authentication.dtos.auth.request.LoginRequest;
 import fpt.tuanhm43.authentication.dtos.auth.request.RegisterRequest;
 import fpt.tuanhm43.authentication.dtos.auth.request.TokenRefreshRequest;
@@ -32,6 +33,11 @@ public class AuthController {
     @PostMapping("/refresh-token")
     public ResponseEntity<AuthResponse> refreshToken(@RequestBody TokenRefreshRequest request) {
         return ResponseEntity.ok(authService.refreshToken(request));
+    }
+
+    @PostMapping("/change-password")
+    public ResponseEntity<String> changePassword(@RequestBody ChangePasswordRequest request) {
+        return ResponseEntity.ok(authService.changePassword(request));
     }
 
     @PostMapping("/logout")

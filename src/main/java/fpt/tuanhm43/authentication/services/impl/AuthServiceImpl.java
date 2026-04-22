@@ -1,6 +1,7 @@
 package fpt.tuanhm43.authentication.services.impl;
 
 import fpt.tuanhm43.authentication.configs.JwtTokenProvider;
+import fpt.tuanhm43.authentication.dtos.auth.request.ChangePasswordRequest;
 import fpt.tuanhm43.authentication.dtos.auth.request.LoginRequest;
 import fpt.tuanhm43.authentication.dtos.auth.request.RegisterRequest;
 import fpt.tuanhm43.authentication.dtos.auth.request.TokenRefreshRequest;
@@ -11,7 +12,7 @@ import fpt.tuanhm43.authentication.exceptions.CustomException;
 import fpt.tuanhm43.authentication.mappers.UserMapper;
 import fpt.tuanhm43.authentication.repositories.UserRepository;
 import fpt.tuanhm43.authentication.services.AuthService;
-import lombok.AllArgsConstructor;
+import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -22,15 +23,14 @@ import org.springframework.stereotype.Service;
 
 @Service
 @RequiredArgsConstructor
-@AllArgsConstructor
 public class AuthServiceImpl implements AuthService {
 
-    private AuthenticationManager authenticationManager;
-    private UserRepository userRepository;
-    private RefreshTokenServiceImpl refreshTokenService;
-    private PasswordEncoder passwordEncoder;
-    private JwtTokenProvider jwtTokenProvider;
-    private UserMapper userMapper;
+    private final AuthenticationManager authenticationManager;
+    private final UserRepository userRepository;
+    private final RefreshTokenServiceImpl refreshTokenService;
+    private final PasswordEncoder passwordEncoder;
+    private final JwtTokenProvider jwtTokenProvider;
+    private final UserMapper userMapper;
 
     @Override
     public AuthResponse login(LoginRequest request) {
@@ -48,6 +48,7 @@ public class AuthServiceImpl implements AuthService {
         return AuthResponse.builder()
                 .accessToken(accessToken)
                 .refreshToken(refreshToken.getToken())
+                .tokenType("Bearer")
                 .build();
     }
 
@@ -94,5 +95,33 @@ public class AuthServiceImpl implements AuthService {
 
         refreshTokenService.deleteByUserId(user.getId());
         SecurityContextHolder.clearContext();
+    }
+
+    @Transactional
+    @Override
+    public String changePassword(ChangePasswordRequest request) {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+
+        if (auth == null || !auth.isAuthenticated() || auth.getName().equals("anonymousUser")) {
+            throw new CustomException("Bạn cần đăng nhập để thực hiện chức năng này!");
+        }
+
+        User user = userRepository.findByUsername(auth.getName())
+                .orElseThrow(() -> new CustomException("Không tìm thấy người dùng!"));
+
+        if (!passwordEncoder.matches(request.getOldPassword(), user.getPassword())) {
+            throw new CustomException("Mật khẩu hiện tại không chính xác!");
+        }
+
+        if (passwordEncoder.matches(request.getNewPassword(), user.getPassword())) {
+            throw new CustomException("Mật khẩu mới không được trùng với mật khẩu cũ!");
+        }
+
+        user.setPassword(passwordEncoder.encode(request.getNewPassword()));
+        userRepository.save(user);
+        refreshTokenService.deleteByUserId(user.getId());
+        SecurityContextHolder.clearContext();
+
+        return "Đổi mật khẩu thành công! Vui lòng đăng nhập lại trên tất cả thiết bị.";
     }
 }
