@@ -2,6 +2,7 @@ package fpt.tuanhm43.authentication.controllers;
 
 import fpt.tuanhm43.authentication.dtos.auth.request.LoginRequest;
 import fpt.tuanhm43.authentication.dtos.auth.request.RegisterRequest;
+import fpt.tuanhm43.authentication.dtos.auth.request.TokenRefreshRequest;
 import fpt.tuanhm43.authentication.dtos.auth.response.AuthResponse;
 import fpt.tuanhm43.authentication.services.AuthService;
 import lombok.AllArgsConstructor;
@@ -26,5 +27,16 @@ public class AuthController {
     public ResponseEntity<String> register(@RequestBody RegisterRequest registerRequest) {
         String response = authService.register(registerRequest);
         return new ResponseEntity<>(response, HttpStatus.CREATED);
+    }
+
+    @PostMapping("/refresh-token")
+    public ResponseEntity<AuthResponse> refreshToken(@RequestBody TokenRefreshRequest request) {
+        return ResponseEntity.ok(authService.refreshToken(request));
+    }
+
+    @PostMapping("/logout")
+    public ResponseEntity<String> logout() {
+        authService.logout();
+        return ResponseEntity.ok("Đã đăng xuất thành công!");
     }
 }

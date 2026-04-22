@@ -1,0 +1,8 @@
+package fpt.tuanhm43.authentication.dtos.auth.request;
+
+import lombok.Data;
+
+@Data
+public class TokenRefreshRequest {
+    private String refreshToken;
+}
